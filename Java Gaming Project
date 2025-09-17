@@ -1,0 +1,214 @@
+import java.util.Scanner;
+import java.util.Random;
+
+public class TicTacToe {
+    private static final char EMPTY = ' ';
+    private static final char X = 'X';
+    private static final char O = 'O';
+
+    private char[] board = new char[9];
+    private Scanner scanner = new Scanner(System.in);
+
+    public TicTacToe() {
+        for (int i = 0; i < 9; i++) board[i] = EMPTY;
+    }
+
+    // Display board (indexes for user-friendly input)
+    private void displayBoard() {
+        System.out.println();
+        System.out.println(" " + displayChar(0) + " | " + displayChar(1) + " | " + displayChar(2) + "        1 | 2 | 3");
+        System.out.println("---+---+---");
+        System.out.println(" " + displayChar(3) + " | " + displayChar(4) + " | " + displayChar(5) + "        4 | 5 | 6");
+        System.out.println("---+---+---");
+        System.out.println(" " + displayChar(6) + " | " + displayChar(7) + " | " + displayChar(8) + "        7 | 8 | 9");
+        System.out.println();
+    }
+
+    private char displayChar(int i) {
+        return board[i] == EMPTY ? ' ' : board[i];
+    }
+
+    private boolean isBoardFull() {
+        for (char c : board) if (c == EMPTY) return false;
+        return true;
+    }
+
+    private boolean isWin(char player) {
+        int[][] wins = {
+            {0,1,2}, {3,4,5}, {6,7,8}, // rows
+            {0,3,6}, {1,4,7}, {2,5,8}, // cols
+            {0,4,8}, {2,4,6}           // diagonals
+        };
+        for (int[] w : wins) {
+            if (board[w[0]] == player && board[w[1]] == player && board[w[2]] == player) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void playerMove(char player) {
+        while (true) {
+            System.out.print("Player " + player + ", enter your move (1-9): ");
+            String s = scanner.nextLine().trim();
+            int pos;
+            try {
+                pos = Integer.parseInt(s);
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input. Enter a number 1-9.");
+                continue;
+            }
+            if (pos < 1 || pos > 9) {
+                System.out.println("Please enter between 1 and 9.");
+                continue;
+            }
+            if (board[pos - 1] != EMPTY) {
+                System.out.println("Cell already taken. Choose another.");
+                continue;
+            }
+            board[pos - 1] = player;
+            break;
+        }
+    }
+
+    // Simple random move (fallback)
+    private int randomMove() {
+        Random r = new Random();
+        int[] free = java.util.stream.IntStream.range(0,9).filter(i -> board[i] == EMPTY).toArray();
+        return free[r.nextInt(free.length)];
+    }
+
+    // Minimax for optimal computer play (computer = 'aiPlayer', human = 'humanPlayer')
+    private int minimax(char aiPlayer, char humanPlayer, boolean isAiTurn) {
+        if (isWin(aiPlayer)) return +10;
+        if (isWin(humanPlayer)) return -10;
+        if (isBoardFull()) return 0;
+
+        int bestVal = isAiTurn ? Integer.MIN_VALUE : Integer.MAX_VALUE;
+
+        for (int i = 0; i < 9; i++) {
+            if (board[i] == EMPTY) {
+                board[i] = isAiTurn ? aiPlayer : humanPlayer;
+                int val = minimax(aiPlayer, humanPlayer, !isAiTurn);
+                board[i] = EMPTY;
+
+                if (isAiTurn) {
+                    bestVal = Math.max(bestVal, val);
+                } else {
+                    bestVal = Math.min(bestVal, val);
+                }
+            }
+        }
+        return bestVal;
+    }
+
+    private int bestMove(char aiPlayer, char humanPlayer) {
+        int bestVal = Integer.MIN_VALUE;
+        int move = -1;
+        for (int i = 0; i < 9; i++) {
+            if (board[i] == EMPTY) {
+                board[i] = aiPlayer;
+                int moveVal = minimax(aiPlayer, humanPlayer, false);
+                board[i] = EMPTY;
+                if (moveVal > bestVal) {
+                    bestVal = moveVal;
+                    move = i;
+                }
+            }
+        }
+        // If something goes wrong, pick random free cell
+        return move == -1 ? randomMove() : move;
+    }
+
+    private void playerVsPlayer() {
+        char current = X;
+        while (true) {
+            displayBoard();
+            playerMove(current);
+            if (isWin(current)) {
+                displayBoard();
+                System.out.println("Player " + current + " wins! 🎉");
+                break;
+            }
+            if (isBoardFull()) {
+                displayBoard();
+                System.out.println("It's a draw!");
+                break;
+            }
+            current = (current == X) ? O : X;
+        }
+    }
+
+    private void playerVsComputer() {
+        System.out.print("Do you want to be X or O? (X plays first) Enter X/O: ");
+        char human = 'X';
+        String s = scanner.nextLine().trim().toUpperCase();
+        if (s.equals("O")) human = 'O';
+        char ai = (human == X) ? O : X;
+        char current = X;
+
+        while (true) {
+            displayBoard();
+            if (current == human) {
+                playerMove(human);
+            } else {
+                System.out.println("Computer (" + ai + ") is thinking...");
+                int move = bestMove(ai, human);
+                board[move] = ai;
+                System.out.println("Computer played at position " + (move+1));
+            }
+
+            if (isWin(current)) {
+                displayBoard();
+                if (current == human) System.out.println("You win! 🎉");
+                else System.out.println("Computer wins. Try again!");
+                break;
+            }
+
+            if (isBoardFull()) {
+                displayBoard();
+                System.out.println("It's a draw!");
+                break;
+            }
+            current = (current == X) ? O : X;
+        }
+    }
+
+    private void resetBoard() {
+        for (int i = 0; i < 9; i++) board[i] = EMPTY;
+    }
+
+    public void start() {
+        System.out.println("=== Tic Tac Toe (Console) ===");
+        while (true) {
+            System.out.println("Choose mode:");
+            System.out.println("1) Player vs Player");
+            System.out.println("2) Player vs Computer");
+            System.out.println("3) Exit");
+            System.out.print("Enter choice: ");
+            String choice = scanner.nextLine().trim();
+
+            switch (choice) {
+                case "1":
+                    resetBoard();
+                    playerVsPlayer();
+                    break;
+                case "2":
+                    resetBoard();
+                    playerVsComputer();
+                    break;
+                case "3":
+                    System.out.println("Goodbye!");
+                    scanner.close();
+                    return;
+                default:
+                    System.out.println("Invalid option. Try again.");
+            }
+            System.out.println();
+        }
+    }
+
+    public static void main(String[] args) {
+        new TicTacToe().start();
+    }
+}
